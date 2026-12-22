@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin - Photo Booth</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+  <main class="container container-wide">
+    <!-- หน้าล็อกอิน -->
+    <section id="loginView" class="card stack-md" style="max-width: 400px; margin: 48px auto;">
+      <div class="site-header" style="margin-bottom: 4px;">
+        <h1>เข้าสู่ระบบทีมงาน</h1>
+        <p>กรอกชื่อผู้ใช้และรหัสผ่านสำหรับหน้าบูธ</p>
+      </div>
+      <form id="loginForm" class="stack-sm">
+        <div class="field">
+          <label for="loginUser">ชื่อผู้ใช้</label>
+          <input id="loginUser" class="input" type="text" autocomplete="username" required placeholder="กรอกชื่อผู้ใช้" />
+        </div>
+        <div class="field">
+          <label for="loginPassword">รหัสผ่าน</label>
+          <input id="loginPassword" class="input" type="password" autocomplete="current-password" required placeholder="กรอกรหัสผ่าน" />
+        </div>
+        <button id="loginBtn" type="submit" class="btn btn-primary btn-full">เข้าสู่ระบบ</button>
+      </form>
+      <p id="loginError" class="error-text hidden"></p>
+    </section>
+
+    <!-- หน้าจัดการคิว -->
+    <section id="adminView" class="stack-md hidden">
+      <header class="admin-topbar">
+        <div>
+          <h1 id="adminBoothTitle">จัดการคิวโฟโต้บูธ</h1>
+          <span id="userLabel" class="mono"></span>
+        </div>
+        <div class="row-inline">
+          <span id="apiKeyStatus" class="badge badge-waiting">ยังไม่ได้ใส่ ImgBB Key</span>
+          <button id="toggleSettingsBtn" type="button" class="btn btn-sm">ตั้งค่า</button>
+          <button id="logoutBtn" type="button" class="btn btn-sm">ออกจากระบบ</button>
+        </div>
+      </header>
+
+      <!-- ตั้งค่า ImgBB & การย่อรูป (เก็บใน localStorage ของเครื่องนี้เท่านั้น) -->
+      <section id="settingsPanel" class="card stack-md hidden">
+        <div class="settings-grid">
+          <div class="field">
+            <label for="imgbbKeyInput">ImgBB API Key (เก็บไว้ในเครื่องนี้เท่านั้น)</label>
+            <input id="imgbbKeyInput" class="input" type="password" placeholder="วาง API Key จาก api.imgbb.com" />
+          </div>
+          <div class="field">
+            <label for="maxSizeSelect">ย่อขนาดรูปก่อนอัปโหลด</label>
+            <select id="maxSizeSelect" class="select">
+              <option value="1600">ด้านยาวสุด 1600px (อัปไวสุด)</option>
+              <option value="2048" selected>ด้านยาวสุด 2048px (แนะนำ)</option>
+              <option value="0">ไม่ย่อขนาด (ไฟล์ต้นฉบับ)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="qualitySelect">คุณภาพ JPEG</label>
+            <select id="qualitySelect" class="select">
+              <option value="0.82">82% (ไฟล์เล็ก)</option>
+              <option value="0.88" selected>88% (คมชัดกำลังดี)</option>
+              <option value="0.94">94% (เน้นรายละเอียด)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="expirationSelect">ลบภาพบน ImgBB อัตโนมัติ</label>
+            <select id="expirationSelect" class="select">
+              <option value="604800" selected>หลัง 7 วัน</option>
+              <option value="2592000">หลัง 30 วัน</option>
+              <option value="0">ไม่ลบอัตโนมัติ</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="baseUrlInput">ลิงก์หน้าลูกค้า (ตรวจให้อัตโนมัติ แก้ไขได้ถ้าต้องการ)</label>
+          <input id="baseUrlInput" class="input mono" type="url" />
+        </div>
+        <div class="row-inline">
+          <button id="saveSettingsBtn" type="button" class="btn btn-primary btn-sm">บันทึกการตั้งค่า</button>
+        </div>
+      </section>
+
+      <!-- สร้างคิวใหม่ -->
+      <section class="card">
+        <form id="createQueueForm" class="create-form">
+          <div class="field">
+            <label for="nextQueueInput">หมายเลขคิว</label>
+            <input id="nextQueueInput" class="input" type="text" placeholder="001" required />
+          </div>
+          <button id="createQueueBtn" type="submit" class="btn btn-primary">+ สร้างคิวใหม่ &amp; แสดง QR</button>
+        </form>
+      </section>
+
+      <!-- แถบสถานะระหว่างอัปโหลด -->
+      <section id="uploadStatusBar" class="upload-bar hidden">
+        <div id="uploadStatusText" style="font-size: 0.88rem; font-weight: 600;">กำลังเตรียมอัปโหลด...</div>
+        <div class="progress-track">
+          <div id="uploadProgressFill" class="progress-fill"></div>
+        </div>
+      </section>
+
+      <!-- ตัวกรองรายการคิว -->
+      <div class="toolbar">
+        <div class="tabs" id="filterTabs">
+          <button type="button" class="tab-btn active" data-filter="all">ทั้งหมด</button>
+          <button type="button" class="tab-btn" data-filter="waiting">รอรูป</button>
+          <button type="button" class="tab-btn" data-filter="ready">ส่งรูปแล้ว</button>
+        </div>
+        <div class="row-inline">
+          <input id="searchInput" class="input" style="width: 180px; height: 38px;" type="search" placeholder="ค้นหาเลขคิว..." />
+          <span id="queueStats" class="badge badge-neutral">0 คิว</span>
+        </div>
+      </div>
+
+      <!-- รายการคิว -->
+      <section id="queueList" class="queue-list"></section>
+      <div id="emptyQueueState" class="card center-state hidden">
+        <h2>ยังไม่มีคิวในรายการนี้</h2>
+        <p>กดปุ่ม "+ สร้างคิวใหม่ &amp; แสดง QR" เพื่อเริ่มแจกคิวลูกค้า</p>
+      </div>
+    </section>
+  </main>
+
+  <input id="hiddenFileInput" type="file" accept="image/*" multiple class="hidden" />
+
+  <!-- Modal แสดง QR -->
+  <div id="qrModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div style="font-size: 1.5rem; font-weight: 800;" id="qrQueueNum">#001</div>
+      <div class="mono" id="qrQueueCode">001-K8X</div>
+      <div id="qrBox" class="qr-box"></div>
+      <p id="qrLinkText" class="qr-link-text"></p>
+      <div class="modal-actions">
+        <button id="copyQrLinkBtn" type="button" class="btn btn-sm">คัดลอกลิงก์</button>
+        <button id="downloadQrBtn" type="button" class="btn btn-sm">บันทึก QR</button>
+        <a id="openCustomerBtn" class="btn btn-primary btn-sm" target="_blank" rel="noopener">เปิดหน้าลูกค้า</a>
+        <button id="qrModalClose" type="button" class="btn btn-sm">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="./admin.js"></script>
+</body>
+</html>
