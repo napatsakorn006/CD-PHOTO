@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>รับรูปถ่าย - Photo Booth</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="site-header">
+      <h1 id="boothName">PHOTO BOOTH</h1>
+      <p id="boothSubtitle">สแกน QR หรือกรอกรหัสคิวเพื่อรับรูปถ่ายของคุณ</p>
+    </header>
+
+    <!-- ฟอร์มกรอกรหัสคิว -->
+    <section id="lookupSection" class="card stack-md">
+      <form id="queueForm" class="stack-sm">
+        <div class="field">
+          <label for="queueInput">รหัสคิวของคุณ (เช่น 001-K8X)</label>
+          <input
+            id="queueInput"
+            class="input input-code"
+            type="text"
+            placeholder="001-K8X"
+            autocomplete="off"
+            spellcheck="false"
+            required
+          />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">ดูรูปถ่ายของฉัน</button>
+      </form>
+      <p id="lookupError" class="error-text hidden"></p>
+    </section>
+
+    <!-- หน้าสถานะคิว & แกลเลอรี -->
+    <section id="resultSection" class="stack-md hidden">
+      <div class="card">
+        <div class="status-top">
+          <button id="backBtn" type="button" class="btn btn-sm">← เปลี่ยนคิว</button>
+          <span id="liveIndicator" class="live-indicator hidden">
+            <span class="live-dot"></span>
+            อัปเดตสด
+          </span>
+        </div>
+
+        <div class="queue-display">
+          <span id="statusQueueNum" class="num">#---</span>
+          <span id="statusCode" class="code">---</span>
+          <span id="statusBadge" class="badge badge-neutral">กำลังโหลด</span>
+        </div>
+      </div>
+
+      <!-- สถานะรอรูป -->
+      <div id="waitingState" class="card center-state hidden">
+        <div class="spinner"></div>
+        <h2>กำลังเตรียมรูปถ่ายของคุณ...</h2>
+        <p>ทีมงานกำลังอัปโหลดรูปเข้าคิวนี้ ไม่ต้องกดรีเฟรช รูปจะขึ้นอัตโนมัติครับ</p>
+      </div>
+
+      <!-- สถานะไม่พบคิว -->
+      <div id="errorState" class="card center-state hidden">
+        <h2>ไม่พบรหัสคิวนี้</h2>
+        <p id="errorMessage">ตรวจสอบรหัสคิวอีกครั้ง หรือสอบถามทีมงานหน้าบูธ</p>
+      </div>
+
+      <!-- สถานะรูปพร้อมแล้ว -->
+      <div id="galleryState" class="hidden">
+        <div class="status-top">
+          <strong id="photoCount">รูปถ่าย 0 ใบ</strong>
+        </div>
+        <div id="photoGrid" class="photo-grid"></div>
+        <div class="hint-box">
+          ผู้ใช้ iPhone / iPad หรือเปิดผ่านแอปแชต (LINE, IG): หากกดปุ่มบันทึกลงเครื่องไม่ได้ ให้<strong>กดค้างที่รูปภาพ</strong> แล้วเลือก <strong>บันทึกรูปภาพ</strong>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-note" id="footerNote"></footer>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="./customer.js"></script>
+</body>
+</html>
