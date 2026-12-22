@@ -15,9 +15,12 @@ const db = getDatabase(app);
 
 // รหัสเข้าหน้าแอดมิน
 const ADMIN_CREDENTIALS = {
-  username: "cdphotobooth",
+  username: "cd",
   password: "cd67"
 };
+
+// ImgBB API Key ค่าเริ่มต้น (ฝังไว้ใช้ได้ทันทีทุกเครื่อง)
+const DEFAULT_IMGBB_API_KEY = "1a163cec2c80a29352d2ae9d9694a589";
 
 const SESSION_KEY = "pb_admin_logged_in";
 
@@ -100,9 +103,12 @@ function showToast(msg) {
   toastTimer = setTimeout(() => els.toast.classList.add("hidden"), 2800);
 }
 
+function getImgbbKey() {
+  return (localStorage.getItem(STORAGE_KEYS.imgbbKey) || DEFAULT_IMGBB_API_KEY).trim();
+}
+
 function loadSettings() {
-  const key = localStorage.getItem(STORAGE_KEYS.imgbbKey) || "";
-  els.imgbbKeyInput.value = key;
+  els.imgbbKeyInput.value = getImgbbKey();
   els.maxSizeSelect.value = localStorage.getItem(STORAGE_KEYS.maxSize) || "2048";
   els.qualitySelect.value = localStorage.getItem(STORAGE_KEYS.quality) || "0.88";
   els.expirationSelect.value = localStorage.getItem(STORAGE_KEYS.expiration) || "604800";
@@ -111,7 +117,7 @@ function loadSettings() {
 }
 
 function updateApiKeyBadge() {
-  const hasKey = Boolean((localStorage.getItem(STORAGE_KEYS.imgbbKey) || "").trim());
+  const hasKey = Boolean(getImgbbKey());
   els.apiKeyStatus.textContent = hasKey ? "ตั้งค่า ImgBB พร้อมใช้" : "ยังไม่ได้ใส่ ImgBB Key";
   els.apiKeyStatus.className = hasKey ? "badge badge-ready" : "badge badge-waiting";
   if (!hasKey) els.settingsPanel.classList.remove("hidden");
@@ -273,10 +279,13 @@ async function compressImage(file, maxDim, quality) {
   });
 }
 
-async function uploadToImgBB(file, apiKey, expirationSec) {
+async function uploadToImgBB(file, apiKey, expirationSec, customName = "") {
   const form = new FormData();
   form.append("key", apiKey);
   form.append("image", file);
+  if (customName) {
+    form.append("name", customName);
+  }
   if (expirationSec && Number(expirationSec) > 0) {
     form.append("expiration", String(expirationSec));
   }
@@ -306,7 +315,7 @@ async function handleBatchUpload(queue, fileList) {
     return;
   }
 
-  const apiKey = (localStorage.getItem(STORAGE_KEYS.imgbbKey) || "").trim();
+  const apiKey = getImgbbKey();
   if (!apiKey) {
     els.settingsPanel.classList.remove("hidden");
     showToast("กรุณาใส่ ImgBB API Key ในเมนูตั้งค่าก่อน");
@@ -319,6 +328,7 @@ async function handleBatchUpload(queue, fileList) {
   const maxSize = parseInt(localStorage.getItem(STORAGE_KEYS.maxSize) || "2048", 10);
   const quality = parseFloat(localStorage.getItem(STORAGE_KEYS.quality) || "0.88");
   const expiration = localStorage.getItem(STORAGE_KEYS.expiration) || "604800";
+  const existingCount = queue.photos ? Object.keys(queue.photos).length : 0;
 
   isUploading = true;
   els.uploadStatusBar.classList.remove("hidden");
@@ -331,7 +341,9 @@ async function handleBatchUpload(queue, fileList) {
       const f = files[i];
       els.uploadStatusText.textContent = `คิว #${queue.queueNumber}: กำลังย่อและอัปโหลดรูป ${i + 1}/${files.length}...`;
       const prepared = await compressImage(f, maxSize, quality);
-      const uploaded = await uploadToImgBB(prepared, apiKey, expiration);
+      const photoNum = existingCount + i + 1;
+      const imageName = `CD67_${queue.code}_${photoNum}`;
+      const uploaded = await uploadToImgBB(prepared, apiKey, expiration, imageName);
 
       const photoRef = push(ref(db, `queues/${queue.code}/photos`));
       await set(photoRef, uploaded);
